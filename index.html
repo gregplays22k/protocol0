@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>PARALLAX: PROTOCOL ZERO — PROCEDURAL ABYSS</title>
+<title>PARALLAX: PROTOCOL ZERO — CO-OP ABYSS</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 <style>
   :root {
     --crt-green: #33ff77;
@@ -25,13 +26,13 @@
 
   #crt-scanlines {
     position: fixed; inset: 0; z-index: 5; pointer-events: none;
-    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.36) 50%),
-                linear-gradient(90deg, rgba(255, 0, 0, 0.035), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.035));
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.34) 50%),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
     background-size: 100% 3px, 6px 100%;
   }
   #vignette {
     position: fixed; inset: 0; z-index: 6; pointer-events: none;
-    background: radial-gradient(circle at center, transparent 42%, rgba(0, 0, 0, 0.94) 100%);
+    background: radial-gradient(circle at center, transparent 44%, rgba(0, 0, 0, 0.92) 100%);
   }
   #flash-overlay {
     position: fixed; inset: 0; z-index: 25; pointer-events: none;
@@ -44,7 +45,7 @@
   }
   #jumpscare-vignette {
     position: fixed; inset: 0; z-index: 8; pointer-events: none;
-    background: radial-gradient(circle, rgba(255,0,40,0.45) 0%, rgba(90,0,15,0.95) 100%);
+    background: radial-gradient(circle, rgba(255,0,40,0.42) 0%, rgba(90,0,15,0.92) 100%);
     opacity: 0; transition: opacity 0.08s;
   }
 
@@ -94,7 +95,7 @@
   .cipher-cell.done { background: var(--crt-green); border-color: var(--crt-green); color: #000; }
 
   #comms-feed {
-    max-width: 380px; display: flex; flex-direction: column; gap: 5px;
+    max-width: 390px; display: flex; flex-direction: column; gap: 5px;
     margin-top: auto; margin-bottom: 10px;
   }
   .comm-msg {
@@ -140,28 +141,37 @@
     position: fixed; inset: 0; z-index: 40;
     background: radial-gradient(circle at center, #08140d 0%, #020503 100%);
     display: flex; flex-direction: column; justify-content: center; align-items: center;
-    padding: 24px; text-align: center;
+    padding: 20px; text-align: center;
   }
   .terminal-window {
-    width: min(94vw, 720px); border: 1px solid var(--crt-green);
-    background: rgba(3, 10, 6, 0.96); padding: 24px;
+    width: min(95vw, 750px); border: 1px solid var(--crt-green);
+    background: rgba(3, 10, 6, 0.96); padding: 22px;
     box-shadow: 0 0 30px rgba(51, 255, 119, 0.18);
     text-align: left;
   }
   h1 { font-size: clamp(20px, 3.8vw, 32px); letter-spacing: 3px; margin-bottom: 6px; }
-  .subtitle { font-size: 12px; color: var(--crt-amber); letter-spacing: 2px; margin-bottom: 16px; }
-  .btn-group { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .subtitle { font-size: 12px; color: var(--crt-amber); letter-spacing: 2px; margin-bottom: 14px; }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
   button.crt-btn {
     background: rgba(51, 255, 119, 0.12); border: 1px solid var(--crt-green);
-    color: var(--crt-green); padding: 12px 20px; font-family: inherit;
-    font-size: 14px; font-weight: bold; letter-spacing: 1.5px; cursor: pointer;
+    color: var(--crt-green); padding: 11px 18px; font-family: inherit;
+    font-size: 13px; font-weight: bold; letter-spacing: 1.5px; cursor: pointer;
   }
   button.crt-btn:hover, button.crt-btn:active { background: var(--crt-green); color: #020604; }
   button.crt-btn.amber { border-color: var(--crt-amber); color: var(--crt-amber); }
   button.crt-btn.amber:hover { background: var(--crt-amber); color: #000; }
-  button.crt-btn.crimson { border-color: var(--crt-crimson); color: var(--crt-crimson); }
-  button.crt-btn.crimson:hover { background: var(--crt-crimson); color: #000; }
-  #bios-log { font-size: 13px; line-height: 1.6; min-height: 190px; white-space: pre-wrap; }
+  button.crt-btn.cyan { border-color: var(--crt-cyan); color: var(--crt-cyan); }
+  button.crt-btn.cyan:hover { background: var(--crt-cyan); color: #000; }
+  input.crt-input {
+    background: rgba(0, 0, 0, 0.7); border: 1px solid var(--crt-cyan);
+    color: var(--crt-cyan); padding: 10px 12px; font-family: inherit;
+    font-size: 14px; width: 170px; text-transform: uppercase; outline: none;
+  }
+  #peer-box {
+    margin-top: 14px; padding-top: 12px; border-top: 1px dashed rgba(51, 255, 119, 0.35);
+  }
+  #peer-status-line { font-size: 12px; margin-top: 8px; color: var(--crt-cyan); }
+  #bios-log { font-size: 13px; line-height: 1.6; min-height: 185px; white-space: pre-wrap; }
 
   #touch-controls { position: fixed; inset: 0; z-index: 20; pointer-events: none; display: none; }
   #left-stick-zone { position: absolute; left: 0; bottom: 0; width: 45%; height: 55%; pointer-events: auto; }
@@ -214,7 +224,7 @@
 <div id="hud">
   <div class="hud-top">
     <div class="panel">
-      <div class="panel-title">PROCEDURAL SECTOR // OBJECTIVES</div>
+      <div class="panel-title">SECTOR COMPLEX // OBJECTIVES</div>
       <div class="stat-val" id="sector-label">SECTOR 01 / 08</div>
       <div style="font-size:12px; margin-top:4px;">
         FUSES: <span id="fuse-count" class="cyan-text">0/3</span> &nbsp;|&nbsp;
@@ -225,13 +235,13 @@
     </div>
 
     <div class="panel" style="text-align:right;">
-      <div class="panel-title">VITALS // NEURAL SYNC</div>
+      <div class="panel-title">SUIT INTEGRITY // PULSE</div>
       <div class="stat-val">
         HP: <span id="hp-val" class="crimson-text">100%</span> &nbsp;|&nbsp;
         <span id="bpm-val">72</span> <span style="font-size:11px;">BPM</span>
       </div>
       <canvas id="ecg-canvas" width="140" height="34"></canvas>
-      <div id="partner-status" style="font-size:11px; margin-top:3px;">UNIT-734: ACTIVE</div>
+      <div id="partner-status" style="font-size:11px; margin-top:3px;">PARTNER: UNIT-734 (AI)</div>
     </div>
 
     <button id="pause-btn">[PAUSE / CFG]</button>
@@ -248,13 +258,13 @@
 
   <div id="chat-bar">
     <span style="font-size:12px; opacity:0.8;">TX (15 CHARS): </span>
-    <input id="chat-input" type="text" maxlength="15" placeholder="TYPE COMMAND...">
+    <input id="chat-input" type="text" maxlength="15" placeholder="TYPE MESSAGE...">
   </div>
 
   <div class="hud-bottom">
     <div class="panel controls-hint" id="desktop-hints">
-      [WASD] MOVE &nbsp; [SHIFT] SPRINT &nbsp; [LEFT/RIGHT] TURN &nbsp; [F] HACK/USE &nbsp; [E] PING<br>
-      [SPACE] CHRONO-STROBE &nbsp; [T] TYPE COMMS &nbsp; [1-4] ORDER PARTNER
+      [WASD] MOVE &nbsp; [SHIFT] SPRINT &nbsp; [ARROWS / CLICK] LOOK &nbsp; [F] HACK/USE &nbsp; [E] PING<br>
+      [SPACE] CHRONO-STROBE &nbsp; [T] TYPE COMMS &nbsp; [1-4] QUICK TX / ORDERS
     </div>
     <div class="panel">
       <div class="panel-title">CHRONO-STROBE CAPACITOR</div>
@@ -300,7 +310,7 @@
 <!-- Screen 1: BIOS Boot Sequence -->
 <div class="screen-overlay" id="bios-screen">
   <div class="terminal-window">
-    <div class="subtitle">FACILITY 09 // PROCEDURAL ABYSSAL KERNEL // BIOS v6.04</div>
+    <div class="subtitle">FACILITY 09 // PEERJS &amp; ABYSSAL EXPANSION KERNEL // BIOS v7.10</div>
     <div id="bios-log"></div>
     <div class="btn-group">
       <button class="crt-btn" id="skip-bios-btn">INITIALIZE NEURAL LINK &gt;&gt;</button>
@@ -308,17 +318,27 @@
   </div>
 </div>
 
-<!-- Screen 2: Main Menu -->
+<!-- Screen 2: Main Menu (Solo + PeerJS 2-Player Co-Op) -->
 <div class="screen-overlay" id="menu-screen" style="display:none;">
   <div class="terminal-window">
     <h1>PARALLAX: PROTOCOL ZERO</h1>
-    <div class="subtitle">PROCEDURAL 8-SECTOR ABYSSAL CAMPAIGN</div>
-    <p style="font-size:13px; line-height:1.55; margin-bottom:14px; color:#b8e6c8;">
-      Every descent generates a <strong>brand-new subterranean labyrinth</strong> with multi-level elevated catwalks, abyssal chasms, <strong>Quantum Cipher Terminals</strong>, and <strong>Pressure Plate Locks</strong>. Command AI Partner <strong>UNIT-734</strong> (Press <strong>[3]</strong> to order them onto pressure plates) while surviving <strong>The Severed</strong>—predators that climb catwalks, stalk in silence, and kill on contact.
+    <div class="subtitle">SPRAWLING PROCEDURAL LABYRINTH // SOLO OR PEERJS CO-OP</div>
+    <p style="font-size:13px; line-height:1.55; margin-bottom:10px; color:#b8e6c8;">
+      Explore <strong>massive, long multi-room procedural sectors</strong> with elevated catwalks, abyssal chasms, <strong>Quantum Cipher Terminals</strong>, and <strong>Pressure Plate Locks</strong>. Sector 01 eases you in before deeper sectors unleash full Severed packs. Stay near your partner to regenerate suit integrity.
     </p>
     <div class="btn-group">
-      <button class="crt-btn" id="solo-btn">BEGIN 8-SECTOR EXPEDITION</button>
+      <button class="crt-btn" id="solo-btn">SOLO + AI PARTNER (8 SECTORS)</button>
       <button class="crt-btn amber" id="endless-btn">ENDLESS ABYSS MODE</button>
+    </div>
+
+    <div id="peer-box">
+      <div class="panel-title">PEER-TO-PEER OPTIC LINK (2-PLAYER CO-OP)</div>
+      <div class="btn-group">
+        <button class="crt-btn cyan" id="host-peer-btn">HOST CO-OP ROOM</button>
+        <input class="crt-input" id="join-code-input" type="text" maxlength="12" placeholder="ROOM CODE">
+        <button class="crt-btn cyan" id="join-peer-btn">JOIN FRIEND</button>
+      </div>
+      <div id="peer-status-line">P2P STATUS: STANDBY (OFFLINE / AI READY)</div>
     </div>
   </div>
 </div>
@@ -352,9 +372,7 @@ window.addEventListener("load", function() {
   var biosEl = document.getElementById("bios-log");
 
   if (typeof THREE === "undefined") {
-    biosEl.textContent =
-      "ERROR: Three.js 3D library could not be loaded.\n" +
-      "Check your internet connection or CodePen External Scripts settings.";
+    biosEl.textContent = "ERROR: Three.js 3D library could not be loaded. Check network/settings.";
     return;
   }
 
@@ -406,7 +424,7 @@ window.addEventListener("load", function() {
     osc2.frequency.value = 43.2;
     filter.type = "lowpass";
     filter.frequency.value = 115;
-    gain.gain.value = 0.18;
+    gain.gain.value = 0.16;
     osc1.connect(filter);
     osc2.connect(filter);
     filter.connect(gain);
@@ -442,7 +460,7 @@ window.addEventListener("load", function() {
     filter.frequency.value = isMetalCatwalk ? 940 : (isSprint ? 420 : 260);
     filter.Q.value = isMetalCatwalk ? 5.2 : 1.5;
     var gain = this.ctx.createGain();
-    gain.gain.value = isSprint ? 0.28 : 0.14;
+    gain.gain.value = isSprint ? 0.26 : 0.14;
     src.connect(filter);
     this.connectPanned(filter, gain, pan);
     gain.connect(this.master);
@@ -462,23 +480,23 @@ window.addEventListener("load", function() {
     oscB.type = "square";
     oscSub.type = "sawtooth";
 
-    oscA.frequency.setValueAtTime(780, t);
-    oscA.frequency.exponentialRampToValueAtTime(1680, t + 0.14);
-    oscA.frequency.exponentialRampToValueAtTime(240, t + 0.95);
+    oscA.frequency.setValueAtTime(760, t);
+    oscA.frequency.exponentialRampToValueAtTime(1620, t + 0.14);
+    oscA.frequency.exponentialRampToValueAtTime(230, t + 0.95);
 
-    oscB.frequency.setValueAtTime(815, t);
-    oscB.frequency.exponentialRampToValueAtTime(1590, t + 0.16);
+    oscB.frequency.setValueAtTime(795, t);
+    oscB.frequency.exponentialRampToValueAtTime(1550, t + 0.16);
     oscB.frequency.exponentialRampToValueAtTime(170, t + 0.95);
 
-    oscSub.frequency.setValueAtTime(95, t);
-    oscSub.frequency.exponentialRampToValueAtTime(32, t + 0.95);
+    oscSub.frequency.setValueAtTime(92, t);
+    oscSub.frequency.exponentialRampToValueAtTime(30, t + 0.95);
 
     filter.type = "bandpass";
-    filter.frequency.value = 1200;
+    filter.frequency.value = 1150;
     filter.Q.value = 2.8;
 
     gain.gain.setValueAtTime(0.01, t);
-    gain.gain.linearRampToValueAtTime(0.45 * (intensity || 1), t + 0.06);
+    gain.gain.linearRampToValueAtTime(0.42 * (intensity || 1), t + 0.06);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 1.0);
 
     oscA.connect(filter);
@@ -503,7 +521,7 @@ window.addEventListener("load", function() {
     osc.type = "sine";
     osc.frequency.setValueAtTime(190, t);
     osc.frequency.exponentialRampToValueAtTime(55, t + 0.26);
-    gain.gain.setValueAtTime(0.38, t);
+    gain.gain.setValueAtTime(0.35, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
     this.connectPanned(osc, gain, pan);
     gain.connect(this.master);
@@ -539,7 +557,7 @@ window.addEventListener("load", function() {
     osc.frequency.setValueAtTime(600, t);
     osc.frequency.exponentialRampToValueAtTime(3600, t + 0.18);
     osc.frequency.exponentialRampToValueAtTime(90, t + 0.55);
-    gain.gain.setValueAtTime(0.48, t);
+    gain.gain.setValueAtTime(0.45, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
     osc.connect(gain);
     gain.connect(this.master);
@@ -610,7 +628,7 @@ window.addEventListener("load", function() {
     filter.frequency.value = 650;
     filter.Q.value = 6;
     gain.gain.setValueAtTime(0.001, t);
-    gain.gain.linearRampToValueAtTime(0.22, t + 0.3);
+    gain.gain.linearRampToValueAtTime(0.2, t + 0.3);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 1.0);
     osc.connect(filter);
     this.connectPanned(filter, gain, pan);
@@ -625,14 +643,14 @@ window.addEventListener("load", function() {
     this.heartTimer += dt;
     if (this.heartTimer >= interval) {
       this.heartTimer = 0;
-      if (bpm > 92) {
+      if (bpm > 96) {
         var t = this.ctx.currentTime;
         var osc = this.ctx.createOscillator();
         var gain = this.ctx.createGain();
         osc.type = "sine";
-        osc.frequency.setValueAtTime(72, t);
+        osc.frequency.setValueAtTime(70, t);
         osc.frequency.exponentialRampToValueAtTime(32, t + 0.14);
-        gain.gain.setValueAtTime(Math.min(0.5, (bpm - 88) / 130), t);
+        gain.gain.setValueAtTime(Math.min(0.45, (bpm - 90) / 140), t);
         gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
         osc.connect(gain);
         gain.connect(this.master);
@@ -693,7 +711,7 @@ window.addEventListener("load", function() {
     }
     var floorTex = new THREE.CanvasTexture(floorCanvas);
     floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
-    floorTex.repeat.set(16, 16);
+    floorTex.repeat.set(24, 24);
 
     var catCanvas = document.createElement("canvas");
     catCanvas.width = 128;
@@ -741,37 +759,37 @@ window.addEventListener("load", function() {
   }
 
   /* ==========================================================================
-     3. PROCEDURAL DUNGEON & CATWALK GENERATOR + 8-SECTOR LORE
+     3. MASSIVE LONG PROCEDURAL DUNGEON & CATWALK GENERATOR
      ========================================================================== */
   var TILE_SIZE = 4.0;
   var CATWALK_HEIGHT = 2.4;
 
   var LORE_ENTRIES = [
-    "LOG 01 // DR. VANCE: Project Parallax fractured our optic nerves across parallel phase-states. What hunts you cannot be seen directly until its claws are already at your throat.",
-    "LOG 02 // SECURITY: The Severed learned to climb the catwalk gantries. High ground is no longer safe—keep moving and watch the ramps.",
-    "LOG 03 // BIO-LAB 04: They are not aliens. They are the fused neural echoes of the 14 technicians trapped during the sub-zero blackout.",
+    "LOG 01 // DR. VANCE: Facility 09 stretches kilometers beneath the permafrost. When the quantum lens fractured, our optic nerves entangled across parallel phase-states.",
+    "LOG 02 // SECURITY: The Severed learned to climb the catwalk gantries. High ground slows them down, so use the ramps to break line-of-sight.",
+    "LOG 03 // BIO-LAB 04: Stay close to your partner. Synchronized bio-transceivers stabilize suit integrity and bleed off panic.",
     "LOG 04 // ACOUSTICS: Banshees emit sub-harmonic shrieks that blow out local lighting relays before they lunge. Listen for stereo footsteps.",
     "LOG 05 // UNIT-734 LOG: Synthetic partner Unit-734 was programmed to hold pressure plates while human technicians bypass laser grids.",
     "LOG 06 // CONTAINMENT: Chrono-Strobe bursts temporarily lock their quantum phase-state, freezing them in place for 3.5 seconds.",
-    "LOG 07 // OVERRIDE KEY: Biometric scan anomaly detected. You and Unit-734 share a single oscillating heartbeat.",
-    "LOG 08 // FINAL TRANSMISSION: Beyond Sector 08 lies the surface lift. Do not let your pulse flatline before the airlock cycles."
+    "LOG 07 // OVERRIDE KEY: Biometric scan anomaly detected. Both operatives share a single oscillating pulse across the dark.",
+    "LOG 08 // FINAL TRANSMISSION: Beyond Sector 08 lies the surface lift. Breach the airlock together."
   ];
 
   var SECTOR_NAMES = [
-    "CRYO-CONTAINMENT",
-    "CATWALK RELAY",
+    "NORTH CRYO-WING",
+    "LONG CATWALK RELAY",
     "SUB-ZERO VAULT",
     "ABYSSAL FOUNDRY",
-    "OPTIC ARRAY",
+    "DEEP OPTIC ARRAY",
     "NEURAL REACTOR",
-    "DEEP ARCHIVE",
+    "ANCIENT ARCHIVE",
     "SINGULARITY CORE"
   ];
 
   function generateProceduralSector(sectorIndex) {
-    // Scale map dimensions & difficulty with depth
-    var cols = Math.min(25, 15 + Math.floor(sectorIndex / 2) * 2);
-    var rows = Math.min(21, 13 + Math.floor(sectorIndex / 2) * 2);
+    // Really big & long sprawling layouts (23x19 up to 35x27 tiles!)
+    var cols = Math.min(35, 23 + sectorIndex * 2);
+    var rows = Math.min(27, 19 + Math.floor(sectorIndex * 1.5));
     var grid = [];
     for (var z = 0; z < rows; z++) {
       var row = [];
@@ -779,12 +797,12 @@ window.addEventListener("load", function() {
       grid.push(row);
     }
 
-    // Carve rectangular rooms and connect them with winding corridors
+    // Carve 12 to 22 rooms across the long complex
     var rooms = [];
-    var roomAttempts = 12 + sectorIndex * 2;
+    var roomAttempts = 32 + sectorIndex * 4;
     for (var r = 0; r < roomAttempts; r++) {
-      var rw = 3 + Math.floor(Math.random() * 2); // 3 or 4
-      var rh = 3 + Math.floor(Math.random() * 2);
+      var rw = 3 + Math.floor(Math.random() * 3); // 3 to 5 tiles wide
+      var rh = 3 + Math.floor(Math.random() * 3); // 3 to 5 tiles tall
       var rx = 1 + Math.floor(Math.random() * (cols - rw - 2));
       var rz = 1 + Math.floor(Math.random() * (rows - rh - 2));
 
@@ -806,13 +824,11 @@ window.addEventListener("load", function() {
       });
     }
 
-    // Ensure at least 4 rooms exist
-    if (rooms.length < 4) return generateProceduralSector(sectorIndex);
+    if (rooms.length < 8) return generateProceduralSector(sectorIndex);
 
-    // Sort rooms left-to-right so progression flows naturally from Spawn to Exit
-    rooms.sort(function(a, b) { return (a.cx + a.cz) - (b.cx + b.cz); });
+    // Sort rooms from West-North to East-South to create a long journey from Spawn to Exit
+    rooms.sort(function(a, b) { return (a.cx * 1.3 + a.cz) - (b.cx * 1.3 + b.cz); });
 
-    // Carve L-shaped corridors connecting consecutive rooms + a loop back for flanking
     function carveCorridor(x1, z1, x2, z2) {
       var cx = x1;
       var cz = z1;
@@ -827,32 +843,35 @@ window.addEventListener("load", function() {
       grid[cz][cx] = 0;
     }
 
+    // Connect rooms in a long winding chain + cross-loops for flanking routes
     for (var i = 0; i < rooms.length - 1; i++) {
       carveCorridor(rooms[i].cx, rooms[i].cz, rooms[i + 1].cx, rooms[i + 1].cz);
     }
-    if (rooms.length >= 4) {
-      carveCorridor(rooms[1].cx, rooms[1].cz, rooms[rooms.length - 2].cx, rooms[rooms.length - 2].cz);
+    for (var loop = 1; loop < rooms.length - 3; loop += 3) {
+      carveCorridor(rooms[loop].cx, rooms[loop].cz, rooms[loop + 3].cx, rooms[loop + 3].cz);
     }
 
-    // Carve an elevated Catwalk Overpass over an Abyssal Chasm in a large room
-    var catwalkRoom = rooms.find(function(rm, idx) { return idx > 0 && idx < rooms.length - 1 && rm.w >= 3 && rm.h >= 3; });
-    if (catwalkRoom) {
-      var midZ = catwalkRoom.cz;
-      var xStart = catwalkRoom.x;
-      var xEnd = catwalkRoom.x + catwalkRoom.w - 1;
-      if (xEnd - xStart >= 2 && grid[midZ][xStart - 1] === 0 && grid[midZ][xEnd + 1] === 0) {
-        // Put abyssal pit below
-        for (var pz = catwalkRoom.z; pz < catwalkRoom.z + catwalkRoom.h; pz++) {
-          for (var px = catwalkRoom.x; px < catwalkRoom.x + catwalkRoom.w; px++) {
-            grid[pz][px] = 7;
+    // Build up to 2 elevated Catwalk Overpasses over Abyssal Chasms in large rooms
+    var catwalkCount = 0;
+    for (var cr = 1; cr < rooms.length - 1 && catwalkCount < 2; cr++) {
+      var rm = rooms[cr];
+      if (rm.w >= 4 && rm.h >= 3) {
+        var midZ = rm.cz;
+        var xStart = rm.x;
+        var xEnd = rm.x + rm.w - 1;
+        if (grid[midZ][xStart - 1] === 0 && grid[midZ][xEnd + 1] === 0) {
+          for (var pz = rm.z; pz < rm.z + rm.h; pz++) {
+            for (var px = rm.x; px < rm.x + rm.w; px++) {
+              grid[pz][px] = 7;
+            }
           }
+          grid[midZ][xStart] = 6;
+          for (var cx2 = xStart + 1; cx2 < xEnd; cx2++) {
+            grid[midZ][cx2] = 4;
+          }
+          grid[midZ][xEnd] = 6;
+          catwalkCount++;
         }
-        // Build East-West ramps (6) and elevated deck (4) across the chasm
-        grid[midZ][xStart] = 6;
-        for (var cx2 = xStart + 1; cx2 < xEnd; cx2++) {
-          grid[midZ][cx2] = 4;
-        }
-        grid[midZ][xEnd] = 6;
       }
     }
 
@@ -861,32 +880,30 @@ window.addEventListener("load", function() {
     grid[startRoom.cz][startRoom.cx] = 2; // Spawn
     grid[exitRoom.cz][exitRoom.cx] = 3;   // Exit Airlock
 
-    // Collect all open floor tiles (value 0) that are not spawn/exit
     var floorCandidates = [];
     for (var z2 = 1; z2 < rows - 1; z2++) {
       for (var x2 = 1; x2 < cols - 1; x2++) {
-        if (grid[z2][x2] === 0 && Math.hypot(x2 - startRoom.cx, z2 - startRoom.cz) > 2.5) {
+        if (grid[z2][x2] === 0 && Math.hypot(x2 - startRoom.cx, z2 - startRoom.cz) > 3.5) {
           floorCandidates.push({ x: x2, z: z2 });
         }
       }
     }
     floorCandidates.sort(function() { return Math.random() - 0.5; });
 
-    // Place 1 or 2 Cipher Terminals (10) & Pressure Plates (8) on dead-end/side tiles so they NEVER block progression
-    var numTerminals = Math.min(2, 1 + Math.floor(sectorIndex / 3));
+    // Sector 1 has only 1 Cipher Terminal & 0 Pressure Plates so it's smooth & easy to learn; deeper sectors add more!
+    var numTerminals = sectorIndex === 0 ? 1 : Math.min(3, 1 + Math.floor(sectorIndex / 2));
     for (var t = 0; t < numTerminals && floorCandidates.length > 0; t++) {
       var tc = floorCandidates.pop();
       grid[tc.z][tc.x] = 10;
     }
 
-    var numPlates = Math.min(2, 1 + Math.floor(sectorIndex / 4));
+    var numPlates = sectorIndex === 0 ? 0 : Math.min(2, Math.floor((sectorIndex + 1) / 2));
     for (var p = 0; p < numPlates && floorCandidates.length > 0; p++) {
       var pc = floorCandidates.pop();
       grid[pc.z][pc.x] = 8;
     }
 
-    // Place Laser Gates (9) only on tiles that don't seal off Spawn from Plates/Terminals
-    // (For guaranteed 100% completion, place Laser Gates right in front of the Exit Room entrance!)
+    // Place Laser Gates around the Exit Airlock entrance
     var exitNeighbors = [[1,0],[-1,0],[0,1],[0,-1]];
     var gatesPlaced = 0;
     for (var en = 0; en < exitNeighbors.length; en++) {
@@ -897,7 +914,6 @@ window.addEventListener("load", function() {
         gatesPlaced++;
       }
     }
-    // If no gate could be placed directly adjacent to exit, remove unused plates/terminals so locks stay synced
     if (gatesPlaced === 0) {
       for (var zr = 0; zr < rows; zr++) {
         for (var xr = 0; xr < cols; xr++) {
@@ -906,11 +922,12 @@ window.addEventListener("load", function() {
       }
     }
 
-    // Build enemy roster based on sector depth
-    var roster = ["HUSK", "LURKER"];
-    if (sectorIndex >= 1) roster.push("BANSHEE");
-    if (sectorIndex >= 3) roster.push("HUSK");
-    if (sectorIndex >= 5) roster.push("BANSHEE");
+    // Easier beginning: Sector 1 has only 1 slow Husk; deeper sectors escalate!
+    var roster = ["HUSK"];
+    if (sectorIndex >= 1) roster.push("LURKER");
+    if (sectorIndex >= 2) roster.push("BANSHEE");
+    if (sectorIndex >= 4) roster.push("HUSK");
+    if (sectorIndex >= 6) roster.push("BANSHEE");
 
     var baseName = SECTOR_NAMES[sectorIndex % SECTOR_NAMES.length];
     var cycle = Math.floor(sectorIndex / SECTOR_NAMES.length);
@@ -918,7 +935,7 @@ window.addEventListener("load", function() {
 
     return {
       name: label,
-      fusesReq: Math.min(6, 3 + Math.floor(sectorIndex / 2)),
+      fusesReq: Math.min(7, 3 + Math.floor(sectorIndex / 2)),
       grid: grid,
       lore: LORE_ENTRIES[sectorIndex % LORE_ENTRIES.length],
       monsters: roster
@@ -926,7 +943,7 @@ window.addEventListener("load", function() {
   }
 
   /* ==========================================================================
-     4. A* PATHFINDING (SUPPORTS RAMPS, CATWALKS & DYNAMIC GATES)
+     4. A* PATHFINDING
      ========================================================================== */
   function findPathAStar(grid, startGx, startGz, goalGx, goalGz, lockedGatesSet, allowGates) {
     var rows = grid.length;
@@ -965,7 +982,6 @@ window.addEventListener("load", function() {
         var nKey = nx + "," + nz;
         if (!isWalkable(nx, nz) || closed.has(nKey)) continue;
 
-        // Prevent stepping directly from ground (0) onto high catwalk (4) without using a ramp (5 or 6)
         var currCell = grid[curr.z][curr.x];
         var nextCell = grid[nz][nx];
         if ((currCell === 0 && nextCell === 4) || (currCell === 4 && nextCell === 0)) continue;
@@ -985,7 +1001,7 @@ window.addEventListener("load", function() {
   }
 
   /* ==========================================================================
-     5. GAME STATE & CORE ENGINE
+     5. GAME STATE & PEERJS 2-PLAYER NETWORKING
      ========================================================================== */
   var state = {
     paused: false,
@@ -997,13 +1013,15 @@ window.addEventListener("load", function() {
     blackboxesCollected: 0,
     sharedBPM: 72,
     strobeCooldown: 0,
-    strobeMaxCooldown: 10.0,
+    strobeMaxCooldown: 9.0,
     partnerAlive: true,
-    partnerOrder: "AUTO", // AUTO | FOLLOW | PLATE | FUSES
+    partnerOrder: "AUTO",
     typedWords: ["STOP", "RUN", "LEFT", "RIGHT", "BEHIND", "PLATE", "HACK", "HELP"],
-    spoofTimer: 18,
+    spoofTimer: 22,
     touchMode: "AUTO",
-    activeCipherTerminal: null
+    activeCipherTerminal: null,
+    isHost: true,
+    peerConnected: false
   };
 
   var player = {
@@ -1015,8 +1033,7 @@ window.addEventListener("load", function() {
     sprinting: false,
     stepDist: 0,
     damageCooldown: 0,
-    jumpscareTimer: 0,
-    flatlineTimer: 0
+    jumpscareTimer: 0
   };
 
   var partner = {
@@ -1033,20 +1050,156 @@ window.addEventListener("load", function() {
     lastPos: new THREE.Vector3()
   };
 
+  var peer = null;
+  var conn = null;
+  var netSyncTimer = 0;
+
+  function setPeerStatus(msg) {
+    document.getElementById("peer-status-line").textContent = "P2P STATUS: " + msg;
+  }
+
+  function sendNetPacket(data) {
+    if (conn && conn.open) {
+      try { conn.send(data); } catch (e) {}
+    }
+  }
+
+  function setupPeerConnection(connection) {
+    conn = connection;
+    conn.on("open", function() {
+      state.peerConnected = true;
+      state.partnerAlive = true;
+      partnerGroup.visible = true;
+      setPeerStatus("LINKED WITH CO-OP PARTNER!");
+      document.getElementById("partner-status").textContent = "PARTNER: P2P LINKED";
+      document.getElementById("partner-status").className = "cyan-text";
+      addCommMessage("P2P OPTIC LINK ESTABLISHED WITH PARTNER!", "system");
+
+      // If host is already in game, sync the procedural sector grid to the client
+      if (state.isHost && state.running && currentGrid.length > 0) {
+        sendNetPacket({
+          type: "SECTOR_SYNC",
+          sectorIdx: state.sectorIdx,
+          grid: currentGrid,
+          fusesRequired: state.fusesRequired,
+          fusesCollected: state.fusesCollected
+        });
+      }
+    });
+
+    conn.on("data", function(data) {
+      if (!data || !data.type) return;
+      if (data.type === "POSE") {
+        partner.pos.set(data.x, 1.65, data.z);
+        partner.groundY = data.gy || 0;
+        partner.yaw = data.yaw || 0;
+        partner.sprinting = Boolean(data.sprinting);
+      } else if (data.type === "CHAT") {
+        addCommMessage("PARTNER: " + data.msg, "");
+      } else if (data.type === "PING") {
+        spawnSpatialPing(data.x, data.z, true, false);
+        addCommMessage("PARTNER DROPPED PING", "system");
+      } else if (data.type === "STROBE") {
+        triggerChronoStrobe(true);
+      } else if (data.type === "FUSE_COLLECTED") {
+        if (fusePickups[data.idx] && !fusePickups[data.idx].collected) {
+          collectFuse(fusePickups[data.idx], true);
+        }
+      } else if (data.type === "CIPHER_SOLVED") {
+        if (cipherTerminals[data.idx] && !cipherTerminals[data.idx].solved) {
+          cipherTerminals[data.idx].solved = true;
+          cipherTerminals[data.idx].screen.material.color.setHex(0x33ff77);
+          sfx.playPuzzleSolve(false);
+          addCommMessage("PARTNER OVERRODE CIPHER TERMINAL!", "puzzle");
+        }
+      } else if (data.type === "SECTOR_SYNC") {
+        // Client receives host's procedural map
+        state.sectorIdx = data.sectorIdx;
+        buildSectorFromGrid(data.sectorIdx, data.grid);
+        if (!state.running) startGame(false, true);
+      } else if (data.type === "MONSTERS_SYNC" && !state.isHost) {
+        data.list.forEach(function(mData, idx) {
+          if (monsters[idx]) {
+            monsters[idx].pos.set(mData.x, mData.gy, mData.z);
+            monsters[idx].groundY = mData.gy;
+            monsters[idx].mesh.rotation.y = mData.yaw;
+            monsters[idx].frozenTimer = mData.frozen;
+          }
+        });
+      }
+    });
+
+    conn.on("close", function() {
+      state.peerConnected = false;
+      conn = null;
+      document.getElementById("partner-status").textContent = "PARTNER: UNIT-734 (AI)";
+      document.getElementById("partner-status").className = "";
+      addCommMessage("P2P SIGNAL LOST — UNIT-734 AI ASSUMING CONTROL.", "parasite");
+    });
+  }
+
+  document.getElementById("host-peer-btn").addEventListener("click", function() {
+    if (typeof Peer === "undefined") {
+      setPeerStatus("PEERJS BLOCKED BY NETWORK — USE SOLO MODE");
+      return;
+    }
+    var shortCode = "PZ-" + Math.random().toString(36).substring(2, 6).toUpperCase();
+    setPeerStatus("INITIALIZING ROOM " + shortCode + "...");
+    state.isHost = true;
+    peer = new Peer(shortCode);
+    peer.on("open", function(id) {
+      setPeerStatus("ROOM READY! SHARE CODE: " + id + " (DEPLOYING...)");
+      startGame(false, false);
+      addCommMessage("CO-OP ROOM CODE: " + id, "system");
+    });
+    peer.on("connection", function(c) {
+      setupPeerConnection(c);
+    });
+    peer.on("error", function(err) {
+      setPeerStatus("PEER ERROR: " + err.type);
+    });
+  });
+
+  document.getElementById("join-peer-btn").addEventListener("click", function() {
+    if (typeof Peer === "undefined") {
+      setPeerStatus("PEERJS BLOCKED BY NETWORK — USE SOLO MODE");
+      return;
+    }
+    var code = document.getElementById("join-code-input").value.trim().toUpperCase();
+    if (!code) {
+      setPeerStatus("ENTER HOST ROOM CODE FIRST.");
+      return;
+    }
+    setPeerStatus("CONNECTING TO " + code + "...");
+    state.isHost = false;
+    peer = new Peer();
+    peer.on("open", function() {
+      var c = peer.connect(code);
+      setupPeerConnection(c);
+      startGame(false, false);
+    });
+    peer.on("error", function(err) {
+      setPeerStatus("JOIN FAILED: " + err.type);
+    });
+  });
+
+  /* ==========================================================================
+     6. THREE.JS SCENE & WORLD BUILDER
+     ========================================================================== */
   var scene = new THREE.Scene();
   scene.background = new THREE.Color(0x020403);
-  scene.fog = new THREE.FogExp2(0x020403, 0.088);
+  scene.fog = new THREE.FogExp2(0x020403, 0.082);
 
-  var camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 55);
+  var camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 60);
   scene.add(camera);
 
-  var flashlight = new THREE.SpotLight(0xd8ffe6, 3.3, 23, Math.PI / 5.2, 0.58, 1.3);
+  var flashlight = new THREE.SpotLight(0xd8ffe6, 3.5, 25, Math.PI / 5.0, 0.55, 1.25);
   flashlight.position.set(0, 0, 0);
   flashlight.target.position.set(0, 0, -1);
   camera.add(flashlight);
   camera.add(flashlight.target);
 
-  var strobeLight = new THREE.PointLight(0xffffff, 0, 32);
+  var strobeLight = new THREE.PointLight(0xffffff, 0, 34);
   scene.add(strobeLight);
 
   var textures = createProceduralTextures();
@@ -1102,7 +1255,6 @@ window.addEventListener("load", function() {
     var coreMat = new THREE.MeshBasicMaterial({ color: 0x110004, transparent: true, opacity: 0.88 });
     var eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
-    // Jagged towering silhouette
     var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.12, 1.65, 5), wireMat);
     torso.position.y = 1.25;
 
@@ -1112,7 +1264,6 @@ window.addEventListener("load", function() {
     var head = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), wireMat);
     head.position.y = 2.25;
 
-    // Piercing glowing eyes
     var leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), eyeMat);
     leftEye.position.set(-0.11, 2.28, 0.24);
     var rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), eyeMat);
@@ -1136,12 +1287,32 @@ window.addEventListener("load", function() {
   }
 
   function buildSector(idx) {
-    clearWorld();
     var sec = generateProceduralSector(idx);
-    currentGrid = sec.grid;
+    buildSectorFromGrid(idx, sec.grid, sec);
+    if (state.isHost && state.peerConnected) {
+      sendNetPacket({
+        type: "SECTOR_SYNC",
+        sectorIdx: idx,
+        grid: sec.grid,
+        fusesRequired: state.fusesRequired,
+        fusesCollected: 0
+      });
+    }
+  }
+
+  function buildSectorFromGrid(idx, gridData, secMeta) {
+    clearWorld();
+    var sec = secMeta || {
+      name: "SECTOR " + String(idx + 1).padStart(2, "0") + ": " + SECTOR_NAMES[idx % SECTOR_NAMES.length],
+      fusesReq: Math.min(7, 3 + Math.floor(idx / 2)),
+      lore: LORE_ENTRIES[idx % LORE_ENTRIES.length],
+      monsters: idx === 0 ? ["HUSK"] : (idx === 1 ? ["HUSK", "LURKER"] : ["HUSK", "LURKER", "BANSHEE"])
+    };
+
+    currentGrid = gridData;
     state.fusesCollected = 0;
     state.fusesRequired = sec.fusesReq;
-    state.spoofTimer = 14;
+    state.spoofTimer = 20;
     state.partnerOrder = "AUTO";
     document.getElementById("sector-label").textContent = sec.name;
 
@@ -1267,23 +1438,22 @@ window.addEventListener("load", function() {
           termGroup.add(pedestal, screen);
           termGroup.position.set(wx, 0, wz);
           worldGroup.add(termGroup);
-          cipherTerminals.push({ x: x, z: z, wx: wx, wz: wz, mesh: termGroup, screen: screen, solved: false });
+          cipherTerminals.push({ idx: cipherTerminals.length, x: x, z: z, wx: wx, wz: wz, mesh: termGroup, screen: screen, solved: false });
         } else {
           openTiles.push({ x: x, z: z, wx: wx, wz: wz, y: 0 });
         }
 
         if ((x + z) % 6 === 0) {
-          var light = new THREE.PointLight(0x99ffcc, 1.25, 13);
+          var light = new THREE.PointLight(0x99ffcc, 1.3, 14);
           light.position.set(wx, 4.0, wz);
           worldGroup.add(light);
-          flickerLights.push({ light: light, base: 1.25, phase: Math.random() * 10 });
-        } else if ((x * 3 + z) % 8 === 0) {
+          flickerLights.push({ light: light, base: 1.3, phase: Math.random() * 10 });
+        } else if ((x * 3 + z) % 9 === 0) {
           ventNodes.push({ wx: wx, wz: wz, timer: 5 + Math.random() * 10 });
         }
       }
     }
 
-    // Link each Laser Gate to an active Cipher Terminal or Pressure Plate (cycling through available mechanisms)
     var mechanisms = [];
     cipherTerminals.forEach(function(t) { mechanisms.push({ type: "TERM", obj: t }); });
     pressurePlates.forEach(function(p) { mechanisms.push({ type: "PLATE", obj: p }); });
@@ -1299,7 +1469,6 @@ window.addEventListener("load", function() {
       laserGates.push(g);
     });
 
-    // Filter openTiles so fuses & blackboxes only spawn on tiles reachable from Spawn without needing the exit unlocked!
     var spawnGx = Math.round(spawnWx / TILE_SIZE);
     var spawnGz = Math.round(spawnWz / TILE_SIZE);
     var lockedSet = getLockedGatesSet();
@@ -1317,7 +1486,7 @@ window.addEventListener("load", function() {
       );
       mesh.position.set(t.wx, t.y + 1.15, t.wz);
       worldGroup.add(mesh);
-      fusePickups.push({ mesh: mesh, wx: t.wx, wz: t.wz, wy: t.y, collected: false });
+      fusePickups.push({ idx: fIdx, mesh: mesh, wx: t.wx, wz: t.wz, wy: t.y, collected: false });
     }
     state.fusesRequired = fusePickups.length;
 
@@ -1332,20 +1501,25 @@ window.addEventListener("load", function() {
       blackboxPickups.push({ mesh: boxMesh, wx: bt.wx, wz: bt.wz, wy: bt.y, collected: false, lore: sec.lore });
     }
 
-    // Spawn Severed predators far from player spawn
+    // Spawn Severed far away (especially far in Sector 1!)
+    var minSpawnDist = idx === 0 ? TILE_SIZE * 8.0 : TILE_SIZE * 5.5;
     var farTiles = openTiles.filter(function(tile) {
-      return Math.hypot(tile.wx - spawnWx, tile.wz - spawnWz) > TILE_SIZE * 4.5;
+      return Math.hypot(tile.wx - spawnWx, tile.wz - spawnWz) > minSpawnDist;
     });
     if (farTiles.length === 0) farTiles = openTiles;
     farTiles.sort(function() { return Math.random() - 0.5; });
 
+    // Easier beginning: Sector 1 monsters are noticeably slower so you can explore & learn
+    var speedMult = idx === 0 ? 0.72 : (idx === 1 ? 0.85 : 1.0 + idx * 0.03);
+
     sec.monsters.forEach(function(archetype, mIdx) {
       var mt = farTiles[mIdx % farTiles.length];
-      var huntsPartner = (mIdx === 1); // Only 1 monster prioritizes partner; the rest actively stalk YOU
+      var huntsPartner = (mIdx === 1);
       var mGroup = createMonsterMesh(archetype);
       mGroup.position.set(mt.wx, mt.y, mt.wz);
       scene.add(mGroup);
 
+      var rawSpeed = archetype === "BANSHEE" ? 3.4 : (archetype === "LURKER" ? 2.75 : 3.05);
       monsters.push({
         id: mIdx,
         archetype: archetype,
@@ -1355,13 +1529,13 @@ window.addEventListener("load", function() {
         huntsPartner: huntsPartner,
         aiState: "STALK",
         stateTimer: 0,
-        blinkCooldown: 10 + Math.random() * 8,
+        blinkCooldown: idx === 0 ? 22 : 12 + Math.random() * 8,
         shriekCooldown: 0,
         frozenTimer: 0,
         alertTarget: null,
         path: [],
         repathTimer: 0,
-        baseSpeed: archetype === "BANSHEE" ? 3.55 : (archetype === "LURKER" ? 2.85 : 3.2)
+        baseSpeed: rawSpeed * speedMult
       });
     });
 
@@ -1369,7 +1543,7 @@ window.addEventListener("load", function() {
   }
 
   /* ==========================================================================
-     6. ELEVATION & COLLISION PHYSICS
+     7. ELEVATION & COLLISION PHYSICS
      ========================================================================== */
   function getLockedGatesSet() {
     var set = new Set();
@@ -1426,7 +1600,7 @@ window.addEventListener("load", function() {
   }
 
   /* ==========================================================================
-     7. INTERACTIVE CIPHER TERMINAL PUZZLE
+     8. INTERACTIVE CIPHER TERMINAL PUZZLE
      ========================================================================== */
   var cipherNextNum = 1;
 
@@ -1453,8 +1627,8 @@ window.addEventListener("load", function() {
           }
         } else {
           sfx.playTeletype(true);
-          state.sharedBPM = Math.min(180, state.sharedBPM + 12);
-          spawnAcousticRipple(player.pos.x, player.pos.z, 0xff2a55, 14.0);
+          state.sharedBPM = Math.min(180, state.sharedBPM + 10);
+          spawnAcousticRipple(player.pos.x, player.pos.z, 0xff2a55, 13.0);
           openCipherPuzzle(terminal);
         }
       });
@@ -1471,6 +1645,7 @@ window.addEventListener("load", function() {
     state.activeCipherTerminal = null;
     sfx.playPuzzleSolve(false);
     addCommMessage("CIPHER OVERRIDE COMPLETE — LASER GATE DISABLED", "puzzle");
+    sendNetPacket({ type: "CIPHER_SOLVED", idx: terminal.idx });
   }
 
   document.getElementById("close-cipher-btn").addEventListener("click", function() {
@@ -1490,7 +1665,7 @@ window.addEventListener("load", function() {
   }
 
   /* ==========================================================================
-     8. SYMPATHETIC MECHANICS & RELENTLESS AI PARTNER UNIT-734
+     9. SYMPATHETIC MECHANICS & AI PARTNER UNIT-734
      ========================================================================== */
   function spawnSpatialPing(x, z, isPartnerPing, isSpoof) {
     var color = isSpoof ? 0xff2a55 : (isPartnerPing ? 0x33ff77 : 0x00e5ff);
@@ -1517,7 +1692,7 @@ window.addEventListener("load", function() {
     acousticRipples.push({ mesh: ring, radius: 0.3, maxRadius: maxR });
 
     monsters.forEach(function(m) {
-      if (m.pos.distanceTo(new THREE.Vector3(x, m.groundY, z)) < maxR * 1.55) {
+      if (m.pos.distanceTo(new THREE.Vector3(x, m.groundY, z)) < maxR * 1.45) {
         m.alertTarget = new THREE.Vector3(x, player.groundY, z);
         m.aiState = "CHASE";
         m.repathTimer = 0;
@@ -1538,21 +1713,22 @@ window.addEventListener("load", function() {
       strobeLight.intensity = 16;
 
       monsters.forEach(function(m) {
-        if (m.pos.distanceTo(player.pos) < 16 || m.pos.distanceTo(partner.pos) < 16) {
-          m.frozenTimer = 3.5;
+        if (m.pos.distanceTo(player.pos) < 17 || m.pos.distanceTo(partner.pos) < 17) {
+          m.frozenTimer = 4.0;
           m.aiState = "STALK";
         }
       });
       spawnAcousticRipple(player.pos.x, player.pos.z, 0x00e5ff, 15.0);
+      sendNetPacket({ type: "STROBE" });
     } else {
       sfx.playStrobe();
       monsters.forEach(function(m) {
-        if (m.pos.distanceTo(player.pos) < 16) {
-          m.frozenTimer = 3.5;
+        if (m.pos.distanceTo(player.pos) < 17) {
+          m.frozenTimer = 4.0;
           m.aiState = "STALK";
         }
       });
-      addCommMessage("UNIT-734: CHRONO-STROBE FIRED!", "system");
+      addCommMessage("PARTNER: CHRONO-STROBE FIRED!", "system");
     }
   }
 
@@ -1569,6 +1745,7 @@ window.addEventListener("load", function() {
     }
     spawnSpatialPing(targetX, targetZ, false, false);
     addCommMessage("YOU: PING DROPPED", "system");
+    sendNetPacket({ type: "PING", x: targetX, z: targetZ });
   }
 
   function addCommMessage(text, cls) {
@@ -1589,42 +1766,45 @@ window.addEventListener("load", function() {
       if (w.length >= 2 && state.typedWords.indexOf(w) === -1) state.typedWords.push(w);
     });
     addCommMessage("YOU: " + clean, "");
+    sendNetPacket({ type: "CHAT", msg: clean });
 
-    if (clean.indexOf("PLATE") !== -1) {
-      state.partnerOrder = "PLATE";
-      partner.aiTimer = 0;
-      addCommMessage("UNIT-734: ROGER. HOLDING PRESSURE PLATE.", "system");
-    } else if (clean.indexOf("FOLLOW") !== -1 || clean.indexOf("HELP") !== -1) {
-      state.partnerOrder = "FOLLOW";
-      partner.aiTimer = 0;
-      addCommMessage("UNIT-734: MOVING TO YOUR POSITION.", "system");
-    } else if (clean.indexOf("FUSE") !== -1 || clean.indexOf("HUNT") !== -1) {
-      state.partnerOrder = "AUTO";
-      partner.aiTimer = 0;
-      addCommMessage("UNIT-734: RESUMING AUTONOMOUS SWEEP.", "system");
+    if (!state.peerConnected) {
+      if (clean.indexOf("PLATE") !== -1) {
+        state.partnerOrder = "PLATE";
+        partner.aiTimer = 0;
+        addCommMessage("UNIT-734: ROGER. HOLDING PRESSURE PLATE.", "system");
+      } else if (clean.indexOf("FOLLOW") !== -1 || clean.indexOf("HELP") !== -1) {
+        state.partnerOrder = "FOLLOW";
+        partner.aiTimer = 0;
+        addCommMessage("UNIT-734: MOVING TO YOUR POSITION.", "system");
+      } else if (clean.indexOf("FUSE") !== -1 || clean.indexOf("HUNT") !== -1) {
+        state.partnerOrder = "AUTO";
+        partner.aiTimer = 0;
+        addCommMessage("UNIT-734: RESUMING AUTONOMOUS SWEEP.", "system");
+      }
     }
   }
 
   function runDataParasite(dt) {
     state.spoofTimer -= dt;
     if (state.spoofTimer <= 0) {
-      state.spoofTimer = 16 + Math.random() * 12;
+      state.spoofTimer = 20 + Math.random() * 14;
       var w1 = state.typedWords[Math.floor(Math.random() * state.typedWords.length)];
       var w2 = state.typedWords[Math.floor(Math.random() * state.typedWords.length)];
-      addCommMessage("UNIT-734?: " + (w1 + " " + w2).slice(0, 15), "parasite");
+      addCommMessage("ECHO?: " + (w1 + " " + w2).slice(0, 15), "parasite");
       var m = monsters[Math.floor(Math.random() * monsters.length)];
       if (m) spawnSpatialPing(m.pos.x, m.pos.z, true, true);
     }
   }
 
   function updateAIBot(dt) {
-    if (!state.partnerAlive) return;
+    // When P2P human partner is connected, skip AI movement
+    if (state.peerConnected || !state.partnerAlive) return;
 
     partner.aiTimer -= dt;
     partner.aiWarnCooldown = Math.max(0, partner.aiWarnCooldown - dt);
     partner.aiStrobeCooldown = Math.max(0, partner.aiStrobeCooldown - dt);
 
-    // Warn player of nearby monsters & fire emergency strobe if player is cornered
     for (var i = 0; i < monsters.length; i++) {
       var m = monsters[i];
       if (m.frozenTimer <= 0) {
@@ -1647,17 +1827,16 @@ window.addEventListener("load", function() {
           spawnSpatialPing(m.pos.x, m.pos.z, true, false);
 
           if (distToPlayer < 5.5 && partner.aiStrobeCooldown <= 0) {
-            partner.aiStrobeCooldown = 14.0;
+            partner.aiStrobeCooldown = 13.0;
             triggerChronoStrobe(true);
           }
         }
       }
     }
 
-    // Anti-stuck watchdog: if partner hasn't moved for 2.5s while trying to path, recompute
     if (partner.pos.distanceTo(partner.lastPos) < 0.05) {
       partner.stuckTimer += dt;
-      if (partner.stuckTimer > 2.5) {
+      if (partner.stuckTimer > 2.2) {
         partner.stuckTimer = 0;
         partner.aiPath = [];
         partner.aiTimer = 0;
@@ -1674,14 +1853,12 @@ window.addEventListener("load", function() {
       var bgz = Math.round(partner.pos.z / TILE_SIZE);
       var targetTile = null;
 
-      // Priority 1: If ordered to hold plate OR if all fuses are collected and a plate-gate is locked, stand on the Pressure Plate!
       var plateGate = laserGates.find(function(g) { return g.linkedPlate && (!g.unlocked || state.partnerOrder === "PLATE"); });
       if (plateGate && (state.partnerOrder === "PLATE" || state.fusesCollected >= state.fusesRequired)) {
         targetTile = { x: plateGate.linkedPlate.x, z: plateGate.linkedPlate.z };
       } else if (state.partnerOrder === "FOLLOW") {
         targetTile = { x: Math.round(player.pos.x / TILE_SIZE), z: Math.round(player.pos.z / TILE_SIZE) };
       } else {
-        // Priority 2: Hunt uncollected fuses
         var uncollected = fusePickups.filter(function(f) { return !f.collected; });
         for (var j = 0; j < uncollected.length; j++) {
           var f = uncollected[j];
@@ -1692,7 +1869,6 @@ window.addEventListener("load", function() {
             break;
           }
         }
-        // Priority 3: Escort player or move to exit airlock
         if (!targetTile) {
           if (state.fusesCollected >= state.fusesRequired) {
             targetTile = exitGridPos;
@@ -1704,7 +1880,6 @@ window.addEventListener("load", function() {
 
       if (targetTile && (targetTile.x !== bgx || targetTile.z !== bgz)) {
         partner.aiPath = findPathAStar(currentGrid, bgx, bgz, targetTile.x, targetTile.z, lockedSet, false);
-        // Fallback if blocked by a locked gate
         if (partner.aiPath.length === 0) {
           partner.aiPath = findPathAStar(currentGrid, bgx, bgz, targetTile.x, targetTile.z, lockedSet, true);
         }
@@ -1719,7 +1894,7 @@ window.addEventListener("load", function() {
       if (dist < 0.32) {
         partner.aiPath.shift();
       } else {
-        var speed = 3.55;
+        var speed = 3.65;
         partner.pos.x += (pdx / dist) * speed * dt;
         partner.pos.z += (pdz / dist) * speed * dt;
         partner.groundY = Math.max(0, getSurfaceHeightAt(partner.pos.x, partner.pos.z));
@@ -1732,7 +1907,7 @@ window.addEventListener("load", function() {
   }
 
   /* ==========================================================================
-     9. DESKTOP & MOBILE TOUCH CONTROLS
+     10. DESKTOP, POINTER LOCK & MOBILE TOUCH CONTROLS
      ========================================================================== */
   var keys = {};
   var touchState = {
@@ -1751,6 +1926,19 @@ window.addEventListener("load", function() {
     document.getElementById("touch-controls").style.display = (state.running && showTouch) ? "block" : "none";
     document.getElementById("desktop-hints").style.display = showTouch ? "none" : "block";
   }
+
+  // Optional smooth desktop mouse-look when clicking the 3D viewport
+  canvas.addEventListener("click", function() {
+    if (state.running && !state.paused && !state.activeCipherTerminal && !isMobileDevice() && canvas.requestPointerLock) {
+      canvas.requestPointerLock();
+    }
+  });
+  document.addEventListener("mousemove", function(e) {
+    if (document.pointerLockElement === canvas && state.running && !state.paused && !state.activeCipherTerminal) {
+      player.yaw -= e.movementX * 0.0024;
+      player.pitch = Math.max(-0.45, Math.min(0.45, player.pitch - e.movementY * 0.002));
+    }
+  });
 
   window.addEventListener("keydown", function(e) {
     var chatBar = document.getElementById("chat-bar");
@@ -1783,6 +1971,7 @@ window.addEventListener("load", function() {
     if (e.code === "KeyF") { e.preventDefault(); triggerInteract(); }
     if (e.code === "KeyT") {
       e.preventDefault();
+      if (document.exitPointerLock) document.exitPointerLock();
       chatBar.style.display = "block";
       chatInput.focus();
     }
@@ -1891,7 +2080,7 @@ window.addEventListener("load", function() {
   });
 
   /* ==========================================================================
-     10. PICKUPS, HORROR AI BEHAVIORS & DEATH/WIN ENDINGS
+     11. PICKUPS, HORROR AI BEHAVIORS & ENDINGS
      ========================================================================== */
   function computeStereoPan(wx, wz) {
     var dx = wx - player.pos.x;
@@ -1902,28 +2091,30 @@ window.addEventListener("load", function() {
     return (dx * rightX + dz * rightZ) / dist;
   }
 
-  function collectFuse(fuseObj) {
+  function collectFuse(fuseObj, fromNet) {
     if (fuseObj.collected) return;
     fuseObj.collected = true;
     fuseObj.mesh.visible = false;
     state.fusesCollected++;
     sfx.playPickup(false);
     addCommMessage("FUSE NODE ONLINE (" + state.fusesCollected + "/" + state.fusesRequired + ")", "system");
+    if (!fromNet) sendNetPacket({ type: "FUSE_COLLECTED", idx: fuseObj.idx });
     updateHUD();
   }
 
   function handlePartnerDowned() {
-    if (!state.partnerAlive) return;
+    if (!state.partnerAlive || state.peerConnected) return;
     state.partnerAlive = false;
     partnerGroup.visible = false;
     document.getElementById("partner-status").textContent = "UNIT-734: OFFLINE";
     document.getElementById("partner-status").className = "crimson-text";
     addCommMessage("CRITICAL: UNIT-734 DESTROYED. OPTICS DEGRADING.", "parasite");
-    flashlight.intensity = 1.85;
+    flashlight.intensity = 2.1;
   }
 
   function triggerEnding(type) {
     state.running = false;
+    if (document.exitPointerLock) document.exitPointerLock();
     document.getElementById("hud").style.display = "none";
     document.getElementById("touch-controls").style.display = "none";
     document.getElementById("cipher-modal").style.display = "none";
@@ -1938,33 +2129,28 @@ window.addEventListener("load", function() {
       codeEl.textContent = "FATALITY // SUBJECT TERMINATED";
       titleEl.textContent = "CONSUMED BY THE SEVERED";
       titleEl.className = "crimson-text";
-      descEl.textContent = "The Severed pinned you in the dark and tore through your optic visor before your Chrono-Strobe could discharge. Your neural signature has been absorbed into Facility 09.";
-    } else if (type === "GAME_OVER_HEART") {
-      codeEl.textContent = "FATALITY // NEURAL SYNC FAILURE";
-      titleEl.textContent = "CARDIAC FLATLINE (180 BPM)";
-      titleEl.className = "crimson-text";
-      descEl.textContent = "Sustained panic and abyssal trauma pushed your synchronized pulse past lethal limits. Your optic cortex collapsed in the sub-zero dark.";
+      descEl.textContent = "The Severed pinned you in the dark and tore through your suit integrity before your Chrono-Strobe could discharge. Your neural signature has been absorbed into Facility 09.";
     } else if (type === "PARASITIC_UPLOAD") {
       codeEl.textContent = "VICTORY // SECRET ARCHIVE UNLOCKED";
       titleEl.textContent = "PARASITIC UPLOAD";
       titleEl.className = "amber-text";
-      descEl.textContent = "With all 8 Blackbox Drives decrypted across the Singularity Core, you breach the surface airlock—only to realize your shared heartbeat never slowed. The Severed escorted their new host out into the world.";
+      descEl.textContent = "With all 8 Blackbox Drives decrypted across the sprawling complex, you breach the surface airlock together—carrying the Severed's neural echo out into the world.";
     } else if (type === "OBSERVERS_SACRIFICE") {
       codeEl.textContent = "VICTORY // LONE SURVIVOR";
       titleEl.textContent = "THE OBSERVER SACRIFICE";
       titleEl.className = "cyan-text";
-      descEl.textContent = "Unit-734 was torn apart in the dark so you could reach the Singularity Airlock. As the blast doors seal, you see their faint green wireframe standing motionless among the Severed.";
+      descEl.textContent = "Your partner was torn apart in the dark so you could reach the Singularity Airlock. As the blast doors seal, you see their faint green silhouette standing motionless in the dark.";
     } else {
       codeEl.textContent = "VICTORY // STANDARD EXTRACTION";
       titleEl.textContent = "CONTAINMENT BREACH";
       titleEl.className = "cyan-text";
-      descEl.textContent = "You and Unit-734 survived all 8 procedural sectors and reached the surface lift, though missing Blackbox logs leave the true origin of Facility 09 buried below.";
+      descEl.textContent = "Both operatives survived all 8 massive procedural sectors and reached the surface lift, though missing Blackbox logs leave the true origin of Facility 09 buried below.";
     }
 
     document.getElementById("end-stats").textContent =
       "SECTORS REACHED: " + (state.sectorIdx + 1) + (state.endlessMode ? " (ENDLESS)" : "/8") +
       "  |  BLACKBOXES: " + state.blackboxesCollected +
-      "  |  UNIT-734: " + (state.partnerAlive ? "ONLINE" : "DESTROYED");
+      "  |  PARTNER: " + (state.partnerAlive ? "SURVIVED" : "DESTROYED");
   }
 
   function updateHUD() {
@@ -1992,7 +2178,7 @@ window.addEventListener("load", function() {
   }
 
   /* ==========================================================================
-     11. MAIN SIMULATION & HORROR RENDER LOOP
+     12. MAIN SIMULATION & HORROR RENDER LOOP
      ========================================================================== */
   var ecgCanvas = document.getElementById("ecg-canvas");
   var ecgCtx = ecgCanvas.getContext("2d");
@@ -2037,7 +2223,7 @@ window.addEventListener("load", function() {
     if (keys["ArrowRight"]) player.yaw -= turnSpeed * dt;
     if (keys["ArrowUp"]) player.pitch = Math.min(0.42, player.pitch + 1.25 * dt);
     else if (keys["ArrowDown"]) player.pitch = Math.max(-0.42, player.pitch - 1.25 * dt);
-    else player.pitch *= 0.9;
+    else if (document.pointerLockElement !== canvas) player.pitch *= 0.9;
 
     var forwardInput = 0;
     var strafeInput = 0;
@@ -2051,7 +2237,7 @@ window.addEventListener("load", function() {
     }
 
     player.sprinting = Boolean(keys["ShiftLeft"] || keys["ShiftRight"] || touchState.sprint) && (Math.hypot(forwardInput, strafeInput) > 0.1);
-    var moveSpeed = player.sprinting ? 5.4 : 3.2;
+    var moveSpeed = player.sprinting ? 5.6 : 3.35;
 
     var forwardVec = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
     var rightVec = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
@@ -2066,15 +2252,14 @@ window.addEventListener("load", function() {
 
       var surfaceH = getSurfaceHeightAt(player.pos.x, player.pos.z);
       if (surfaceH < -2.0) {
-        sfx.playMonsterShriek(0, 0.85);
-        player.hp -= 35;
-        state.sharedBPM = Math.min(180, state.sharedBPM + 25);
-        addCommMessage("WARNING: ABYSSAL FALL (-35% HP)", "parasite");
+        sfx.playMonsterShriek(0, 0.75);
+        player.hp -= 25;
+        state.sharedBPM = Math.min(180, state.sharedBPM + 20);
+        addCommMessage("WARNING: ABYSSAL FALL (-25% HP)", "parasite");
         if (player.hp <= 0) {
           triggerEnding("GAME_OVER_SEVERED");
           return;
         }
-        // Respawn at sector start
         for (var zr = 0; zr < currentGrid.length; zr++) {
           for (var xr = 0; xr < currentGrid[0].length; xr++) {
             if (currentGrid[zr][xr] === 2) {
@@ -2092,14 +2277,38 @@ window.addEventListener("load", function() {
       if (player.stepDist >= stepStride) {
         player.stepDist = 0;
         sfx.playFootstep(0, player.sprinting, player.groundY > 0.5);
-        if (player.sprinting) spawnAcousticRipple(player.pos.x, player.pos.z, 0x33ff77, 8.5);
+        if (player.sprinting) spawnAcousticRipple(player.pos.x, player.pos.z, 0x33ff77, 8.0);
+      }
+    }
+
+    // PeerJS 20Hz pose & monster sync
+    if (state.peerConnected) {
+      netSyncTimer += dt;
+      if (netSyncTimer >= 0.05) {
+        netSyncTimer = 0;
+        sendNetPacket({
+          type: "POSE",
+          x: player.pos.x,
+          z: player.pos.z,
+          gy: player.groundY,
+          yaw: player.yaw,
+          sprinting: player.sprinting
+        });
+        if (state.isHost) {
+          sendNetPacket({
+            type: "MONSTERS_SYNC",
+            list: monsters.map(function(m) {
+              return { x: m.pos.x, z: m.pos.z, gy: m.groundY, yaw: m.mesh.rotation.y, frozen: m.frozenTimer };
+            })
+          });
+        }
       }
     }
 
     var bob = moveVec.lengthSq() > 0.0001 ? Math.sin(now * (player.sprinting ? 0.015 : 0.01)) * 0.06 : 0;
     var panicRatio = Math.max(0, (state.sharedBPM - 95) / 85);
     player.jumpscareTimer = Math.max(0, player.jumpscareTimer - dt);
-    var jShake = player.jumpscareTimer > 0 ? 0.24 : panicRatio * 0.055;
+    var jShake = player.jumpscareTimer > 0 ? 0.22 : panicRatio * 0.045;
 
     camera.position.set(
       player.pos.x + (Math.random() - 0.5) * jShake,
@@ -2109,9 +2318,9 @@ window.addEventListener("load", function() {
     camera.rotation.order = "YXZ";
     camera.rotation.y = player.yaw;
     camera.rotation.x = player.pitch;
-    camera.fov = 72 + panicRatio * 15 + (player.jumpscareTimer > 0 ? 15 : 0);
+    camera.fov = 72 + panicRatio * 14 + (player.jumpscareTimer > 0 ? 14 : 0);
     camera.updateProjectionMatrix();
-    document.getElementById("jumpscare-vignette").style.opacity = player.jumpscareTimer > 0 ? "0.92" : "0";
+    document.getElementById("jumpscare-vignette").style.opacity = player.jumpscareTimer > 0 ? "0.9" : "0";
 
     state.strobeCooldown = Math.max(0, state.strobeCooldown - dt);
     strobeLight.intensity = Math.max(0, strobeLight.intensity - 28 * dt);
@@ -2126,6 +2335,11 @@ window.addEventListener("load", function() {
     updateAIBot(dt);
     partnerGroup.position.set(partner.pos.x, partner.groundY + 1.0, partner.pos.z);
     partnerGroup.rotation.y = partner.yaw;
+
+    // Gentle HP regeneration when standing near partner and out of immediate danger
+    if (state.partnerAlive && player.pos.distanceTo(partner.pos) < 4.5 && player.hp < 100 && player.damageCooldown <= 0) {
+      player.hp = Math.min(100, player.hp + 3.5 * dt);
+    }
 
     pressurePlates.forEach(function(plate) {
       var pOn = Math.hypot(player.pos.x - plate.wx, player.pos.z - plate.wz) < 1.35;
@@ -2159,35 +2373,25 @@ window.addEventListener("load", function() {
     }
     document.getElementById("interact-prompt").style.display = (nearInteractable && !state.activeCipherTerminal) ? "block" : "none";
 
-    // Heartbeat & Cardiac Flatline Risk
-    var bpmDelta = -3.8 * dt;
-    if (player.sprinting || partner.sprinting) bpmDelta += 9.5 * dt;
-    if (state.partnerAlive && player.pos.distanceTo(partner.pos) < 3.4) bpmDelta -= 8.5 * dt;
+    // Heartbeat / BPM Telemetry (Atmosphere & Audio ONLY — Cardiac Arrest Removed!)
+    var bpmDelta = -4.2 * dt;
+    if (player.sprinting || partner.sprinting) bpmDelta += 8.5 * dt;
+    if (state.partnerAlive && player.pos.distanceTo(partner.pos) < 4.0) bpmDelta -= 9.0 * dt;
     monsters.forEach(function(m) {
-      if (m.pos.distanceTo(player.pos) < 9.5) bpmDelta += 11.5 * dt;
+      if (m.pos.distanceTo(player.pos) < 9.5) bpmDelta += 10.5 * dt;
     });
     state.sharedBPM = Math.max(66, Math.min(180, state.sharedBPM + bpmDelta));
 
-    if (state.sharedBPM >= 179.5) {
-      player.flatlineTimer += dt;
-      if (player.flatlineTimer > 3.5) {
-        triggerEnding("GAME_OVER_HEART");
-        return;
-      }
-    } else {
-      player.flatlineTimer = Math.max(0, player.flatlineTimer - dt);
-    }
-
     sfx.updateVitals(dt, state.sharedBPM);
     renderECG(dt, state.sharedBPM);
-    document.getElementById("vignette").style.opacity = (0.68 + panicRatio * 0.32).toFixed(2);
+    document.getElementById("vignette").style.opacity = (0.66 + panicRatio * 0.32).toFixed(2);
 
     fusePickups.forEach(function(f) {
       if (f.collected) return;
       f.mesh.rotation.y += 2.2 * dt;
       if ((Math.hypot(player.pos.x - f.wx, player.pos.z - f.wz) < 1.35 && Math.abs(player.groundY - f.wy) < 1.2) ||
-          (state.partnerAlive && Math.hypot(partner.pos.x - f.wx, partner.pos.z - f.wz) < 1.35 && Math.abs(partner.groundY - f.wy) < 1.2)) {
-        collectFuse(f);
+          (!state.peerConnected && state.partnerAlive && Math.hypot(partner.pos.x - f.wx, partner.pos.z - f.wz) < 1.35 && Math.abs(partner.groundY - f.wy) < 1.2)) {
+        collectFuse(f, false);
       }
     });
 
@@ -2208,14 +2412,13 @@ window.addEventListener("load", function() {
       }
     });
 
-    // Check Exit Airlock Completion
     if (state.fusesCollected >= state.fusesRequired) {
       var ex = exitGridPos.x * TILE_SIZE;
       var ez = exitGridPos.z * TILE_SIZE;
-      if (Math.hypot(player.pos.x - ex, player.pos.z - ez) < 1.8) {
+      if (Math.hypot(player.pos.x - ex, player.pos.z - ez) < 1.85) {
         if (state.endlessMode || state.sectorIdx < 7) {
           state.sectorIdx++;
-          player.hp = Math.min(100, player.hp + 25); // Small bio-gel heal between sectors
+          player.hp = Math.min(100, player.hp + 35);
           addCommMessage("AIRLOCK CYCLED — DESCENDING TO SECTOR " + (state.sectorIdx + 1), "system");
           buildSector(state.sectorIdx);
         } else {
@@ -2227,11 +2430,9 @@ window.addEventListener("load", function() {
       }
     }
 
-    // Relentless Predator AI (Climbs Ramps/Catwalks, Stalks, Shrieks & Kills!)
     var lockedSet = getLockedGatesSet();
     monsters.forEach(function(m) {
       var ud = m.mesh.userData;
-      // Erratic horror twitching
       ud.head.rotation.z = Math.sin(now * 0.025 + m.id) * 0.35;
       ud.crown.rotation.z += 4.2 * dt;
       ud.leftArm.rotation.x = 0.85 + Math.sin(now * 0.018) * 0.45;
@@ -2247,105 +2448,104 @@ window.addEventListener("load", function() {
       var distToPlayer = Math.hypot(m.pos.x - player.pos.x, m.pos.z - player.pos.z);
       var distToTarget = Math.hypot(m.pos.x - targetPos.x, m.pos.z - targetPos.z);
 
-      // Monsters are visible in the dark when close, strobe-lit, or hunting partner—creates terrifying pop-in silhouettes
-      m.mesh.visible = (distToPlayer < 13.5 || m.huntsPartner || strobeLight.intensity > 1.0);
+      m.mesh.visible = (distToPlayer < 14.5 || m.huntsPartner || strobeLight.intensity > 1.0);
 
-      // Phase-Blink Teleport behind/near player if too far away
-      m.blinkCooldown -= dt;
-      if (m.blinkCooldown <= 0 && distToTarget > 14.0) {
-        m.blinkCooldown = 11 + Math.random() * 7;
-        var mgx = Math.round(m.pos.x / TILE_SIZE);
-        var mgz = Math.round(m.pos.z / TILE_SIZE);
-        var tgx = Math.round(targetPos.x / TILE_SIZE);
-        var tgz = Math.round(targetPos.z / TILE_SIZE);
-        var blinkPath = findPathAStar(currentGrid, mgx, mgz, tgx, tgz, lockedSet, true);
-        if (blinkPath.length > 4) {
-          var jumpNode = blinkPath[Math.min(3, blinkPath.length - 2)];
-          m.pos.set(jumpNode.x, 0, jumpNode.z);
-          m.groundY = Math.max(0, getSurfaceHeightAt(m.pos.x, m.pos.z));
-          sfx.playTeleportBlink(computeStereoPan(m.pos.x, m.pos.z));
-          addCommMessage("PROXIMITY ALERT: " + m.archetype + " PHASE-SHIFTED!", "parasite");
+      // Only Host computes monster pathfinding in P2P mode
+      if (state.isHost || !state.peerConnected) {
+        m.blinkCooldown -= dt;
+        if (m.blinkCooldown <= 0 && distToTarget > 16.0) {
+          m.blinkCooldown = state.sectorIdx === 0 ? 24 : 13 + Math.random() * 8;
+          var mgx = Math.round(m.pos.x / TILE_SIZE);
+          var mgz = Math.round(m.pos.z / TILE_SIZE);
+          var tgx = Math.round(targetPos.x / TILE_SIZE);
+          var tgz = Math.round(targetPos.z / TILE_SIZE);
+          var blinkPath = findPathAStar(currentGrid, mgx, mgz, tgx, tgz, lockedSet, true);
+          if (blinkPath.length > 5) {
+            var jumpNode = blinkPath[Math.min(3, blinkPath.length - 3)];
+            m.pos.set(jumpNode.x, 0, jumpNode.z);
+            m.groundY = Math.max(0, getSurfaceHeightAt(m.pos.x, m.pos.z));
+            sfx.playTeleportBlink(computeStereoPan(m.pos.x, m.pos.z));
+            addCommMessage("PROXIMITY ALERT: " + m.archetype + " PHASE-SHIFTED!", "parasite");
+          }
+        }
+
+        m.shriekCooldown = Math.max(0, m.shriekCooldown - dt);
+        if (distToTarget < 8.5 && m.shriekCooldown <= 0) {
+          m.shriekCooldown = 12.0;
+          m.aiState = "SHRIEK_CHASE";
+          m.stateTimer = 4.0;
+          sfx.playMonsterShriek(computeStereoPan(m.pos.x, m.pos.z), 1.1);
+          flickerLights.forEach(function(fl) {
+            if (fl.light.position.distanceTo(m.pos) < 14) fl.blackoutTimer = 4.5;
+          });
+        }
+
+        if (m.stateTimer > 0) {
+          m.stateTimer -= dt;
+          if (m.stateTimer <= 0) m.aiState = "STALK";
+        }
+
+        var goalPos = m.alertTarget || targetPos;
+        m.repathTimer -= dt;
+        if (m.repathTimer <= 0 || m.path.length === 0) {
+          m.repathTimer = 0.8;
+          var mgx2 = Math.round(m.pos.x / TILE_SIZE);
+          var mgz2 = Math.round(m.pos.z / TILE_SIZE);
+          var ggx = Math.round(goalPos.x / TILE_SIZE);
+          var ggz = Math.round(goalPos.z / TILE_SIZE);
+          m.path = findPathAStar(currentGrid, mgx2, mgz2, ggx, ggz, lockedSet, false);
+          if (m.path.length === 0) {
+            m.path = findPathAStar(currentGrid, mgx2, mgz2, ggx, ggz, lockedSet, true);
+          }
+        }
+
+        var activeSpeed = m.aiState === "SHRIEK_CHASE" ? m.baseSpeed * 1.3 : m.baseSpeed;
+        if (m.path.length > 0) {
+          var wp = m.path[0];
+          var dx = wp.x - m.pos.x;
+          var dz = wp.z - m.pos.z;
+          var d = Math.hypot(dx, dz);
+          if (d < 0.35) {
+            m.path.shift();
+            if (m.path.length === 0) m.alertTarget = null;
+          } else {
+            m.pos.x += (dx / d) * activeSpeed * dt;
+            m.pos.z += (dz / d) * activeSpeed * dt;
+            var mSurf = getSurfaceHeightAt(m.pos.x, m.pos.z);
+            m.groundY += (Math.max(0, mSurf) - m.groundY) * Math.min(1, 14 * dt);
+            m.mesh.rotation.y = Math.atan2(dx, dz);
+          }
         }
       }
 
-      // Shriek & Light Blackout Lunge
-      m.shriekCooldown = Math.max(0, m.shriekCooldown - dt);
-      if (distToTarget < 8.5 && m.shriekCooldown <= 0) {
-        m.shriekCooldown = 11.0;
-        m.aiState = "SHRIEK_CHASE";
-        m.stateTimer = 4.5;
-        sfx.playMonsterShriek(computeStereoPan(m.pos.x, m.pos.z), 1.15);
-        flickerLights.forEach(function(fl) {
-          if (fl.light.position.distanceTo(m.pos) < 14) fl.blackoutTimer = 5.0;
-        });
-      }
-
-      if (m.stateTimer > 0) {
-        m.stateTimer -= dt;
-        if (m.stateTimer <= 0) m.aiState = "STALK";
-      }
-
-      var goalPos = m.alertTarget || targetPos;
-      m.repathTimer -= dt;
-      if (m.repathTimer <= 0 || m.path.length === 0) {
-        m.repathTimer = 0.75;
-        var mgx2 = Math.round(m.pos.x / TILE_SIZE);
-        var mgz2 = Math.round(m.pos.z / TILE_SIZE);
-        var ggx = Math.round(goalPos.x / TILE_SIZE);
-        var ggz = Math.round(goalPos.z / TILE_SIZE);
-        m.path = findPathAStar(currentGrid, mgx2, mgz2, ggx, ggz, lockedSet, false);
-        if (m.path.length === 0) {
-          m.path = findPathAStar(currentGrid, mgx2, mgz2, ggx, ggz, lockedSet, true);
-        }
-      }
-
-      var activeSpeed = m.aiState === "SHRIEK_CHASE" ? m.baseSpeed * 1.35 : m.baseSpeed;
-      if (m.path.length > 0) {
-        var wp = m.path[0];
-        var dx = wp.x - m.pos.x;
-        var dz = wp.z - m.pos.z;
-        var d = Math.hypot(dx, dz);
-        if (d < 0.35) {
-          m.path.shift();
-          if (m.path.length === 0) m.alertTarget = null;
-        } else {
-          m.pos.x += (dx / d) * activeSpeed * dt;
-          m.pos.z += (dz / d) * activeSpeed * dt;
-          // Monsters smoothly climb ramps onto elevated catwalks!
-          var mSurf = getSurfaceHeightAt(m.pos.x, m.pos.z);
-          m.groundY += (Math.max(0, mSurf) - m.groundY) * Math.min(1, 14 * dt);
-          m.mesh.rotation.y = Math.atan2(dx, dz);
-        }
-      }
       m.mesh.position.set(m.pos.x, m.groundY, m.pos.z);
 
-      // LETHAL ATTACK ON PLAYER (Works on both Ground and Catwalks!)
+      // Monster Attack on Player (Easier Sector 1 damage: 34%, deeper sectors: 50%)
       if (distToPlayer < 1.15 && Math.abs(m.groundY - player.groundY) < 1.1 && player.damageCooldown <= 0) {
-        player.damageCooldown = 2.0;
-        player.jumpscareTimer = 0.75;
-        player.hp -= 55; // 2 hits = death!
-        state.sharedBPM = Math.min(180, state.sharedBPM + 45);
-        sfx.playMonsterShriek(0, 1.4);
+        player.damageCooldown = 2.4;
+        player.jumpscareTimer = 0.7;
+        var hitDmg = state.sectorIdx === 0 ? 34 : 50;
+        player.hp -= hitDmg;
+        state.sharedBPM = Math.min(180, state.sharedBPM + 38);
+        sfx.playMonsterShriek(0, 1.3);
 
-        // Snap camera slightly toward the monster for a visceral jumpscare lunge
         var snapYaw = Math.atan2(-(m.pos.x - player.pos.x), -(m.pos.z - player.pos.z));
         player.yaw = snapYaw;
 
         var dmg = document.getElementById("damage-overlay");
-        dmg.style.boxShadow = "inset 0 0 150px rgba(255, 0, 40, 0.98)";
-        setTimeout(function() { dmg.style.boxShadow = "inset 0 0 90px rgba(255, 42, 85, 0)"; }, 600);
-        addCommMessage("CRITICAL LACERATION (-55% HP)! STROBE OR RUN!", "parasite");
+        dmg.style.boxShadow = "inset 0 0 140px rgba(255, 0, 40, 0.95)";
+        setTimeout(function() { dmg.style.boxShadow = "inset 0 0 90px rgba(255, 42, 85, 0)"; }, 550);
+        addCommMessage("CRITICAL HIT (-" + hitDmg + "% HP)! STROBE OR RETREAT!", "parasite");
 
         if (player.hp <= 0) {
           triggerEnding("GAME_OVER_SEVERED");
           return;
         }
-        m.frozenTimer = 1.3;
+        m.frozenTimer = 1.6;
       }
 
-      // Attack on Partner
-      if (state.partnerAlive && Math.hypot(m.pos.x - partner.pos.x, m.pos.z - partner.pos.z) < 1.1 && Math.abs(m.groundY - partner.groundY) < 1.1) {
-        partner.hp -= 40 * dt;
+      if (!state.peerConnected && state.partnerAlive && Math.hypot(m.pos.x - partner.pos.x, m.pos.z - partner.pos.z) < 1.1 && Math.abs(m.groundY - partner.groundY) < 1.1) {
+        partner.hp -= 35 * dt;
         if (partner.hp <= 0) {
           handlePartnerDowned();
         }
@@ -2355,7 +2555,7 @@ window.addEventListener("load", function() {
     flickerLights.forEach(function(fl) {
       if (fl.blackoutTimer && fl.blackoutTimer > 0) {
         fl.blackoutTimer -= dt;
-        fl.light.intensity = 0.04;
+        fl.light.intensity = 0.05;
         return;
       }
       fl.phase += dt * 14;
@@ -2393,15 +2593,15 @@ window.addEventListener("load", function() {
   }
 
   /* ==========================================================================
-     12. BIOS BOOT SEQUENCE & UI FLOW
+     13. BIOS BOOT SEQUENCE & UI FLOW
      ========================================================================== */
   var biosLines = [
-    "BOOTING PARALLAX OS v6.04 [PROCEDURAL ABYSS KERNEL]...",
+    "BOOTING PARALLAX OS v7.10 [PEERJS + SPRAWLING LABYRINTH KERNEL]...",
     "CHECKING NEURAL TRANSCEIVER... OK",
-    "WARNING: LOCAL OPTIC CORTEX SEVERED (ERROR 0x09F)",
-    "INITIALIZING PROCEDURAL SECTOR GENERATOR (8 DEPTH LAYERS)...",
-    "THREAT DETECTED: CLASS-IV SEVERED [CATWALK-CAPABLE PREDATORS]",
-    "DIRECTIVE: COLLECT FUSES, HACK CIPHERS, ORDER UNIT-734 ONTO PLATES.",
+    "CARDIAC ARREST OVERRIDE: DISABLED (PULSE TELEMETRY ONLY)",
+    "INITIALIZING LARGE-SCALE PROCEDURAL SECTOR GENERATOR (UP TO 35x27)...",
+    "PEERJS P2P CO-OP TRANSCEIVER... STANDBY",
+    "DIRECTIVE: EXPLORE THE COMPLEX, HACK CIPHERS, COLLECT FUSES.",
     "READY FOR DEPLOYMENT."
   ];
 
@@ -2412,7 +2612,7 @@ window.addEventListener("load", function() {
     } else {
       clearInterval(biosTimer);
     }
-  }, 240);
+  }, 220);
 
   document.getElementById("skip-bios-btn").addEventListener("click", function() {
     sfx.init();
@@ -2421,17 +2621,17 @@ window.addEventListener("load", function() {
     document.getElementById("menu-screen").style.display = "flex";
   });
 
-  function startGame(endless) {
+  function startGame(endless, skipBuild) {
     sfx.init();
     state.endlessMode = Boolean(endless);
-    state.sectorIdx = 0;
+    if (!skipBuild) state.sectorIdx = 0;
     state.blackboxesCollected = 0;
     state.sharedBPM = 72;
     state.partnerAlive = true;
     player.hp = 100;
     partner.hp = 100;
     partnerGroup.visible = true;
-    flashlight.intensity = 3.3;
+    flashlight.intensity = 3.5;
 
     state.running = true;
     state.paused = false;
@@ -2439,15 +2639,16 @@ window.addEventListener("load", function() {
     document.getElementById("end-screen").style.display = "none";
     document.getElementById("hud").style.display = "flex";
     applyControlVisibility();
-    buildSector(0);
-    addCommMessage("NEURAL LINK ACTIVE. PRESS [3] TO ORDER UNIT-734 TO HOLD PLATES.", "system");
+    if (!skipBuild) buildSector(0);
+    addCommMessage("NEURAL LINK ACTIVE. STAY NEAR YOUR PARTNER TO REGENERATE HP.", "system");
   }
 
-  document.getElementById("solo-btn").addEventListener("click", function() { startGame(false); });
-  document.getElementById("endless-btn").addEventListener("click", function() { startGame(true); });
+  document.getElementById("solo-btn").addEventListener("click", function() { startGame(false, false); });
+  document.getElementById("endless-btn").addEventListener("click", function() { startGame(true, false); });
 
   document.getElementById("pause-btn").addEventListener("click", function() {
     state.paused = true;
+    if (document.exitPointerLock) document.exitPointerLock();
     document.getElementById("pause-screen").style.display = "flex";
   });
   document.getElementById("resume-btn").addEventListener("click", function() {
@@ -2461,7 +2662,7 @@ window.addEventListener("load", function() {
     applyControlVisibility();
   });
   document.getElementById("quit-btn").addEventListener("click", function() { location.reload(); });
-  document.getElementById("reboot-btn").addEventListener("click", function() { startGame(state.endlessMode); });
+  document.getElementById("reboot-btn").addEventListener("click", function() { startGame(state.endlessMode, false); });
 
   window.addEventListener("resize", function() {
     camera.aspect = window.innerWidth / window.innerHeight;
